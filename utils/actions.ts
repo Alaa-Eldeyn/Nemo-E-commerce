@@ -62,70 +62,96 @@ export const createProductAction = async (
 };
 
 export const fetchSingleProduct = async (productId: string) => {
-  const product = await db.product.findUnique({
-    where: {
-      id: productId,
+  try{
+
+    const product = await db.product.findUnique({
+      where: {
+        id: productId,
     },
   });
   if (!product) {
     redirect("/products");
   }
   return product;
+} catch (error) {
+    console.error("fetchSingleProduct error:", error);  
+}
 };
 
 export const fetchFeaturedProducts = async () => {
-  const products = await db.product.findMany({
-    where: {
-      featured: true,
-    },
-  });
-  return products;
+  try {
+    const products = await db.product.findMany({
+      where: {
+        featured: true,
+      },
+    });
+    return products;
+  } catch (error) {
+    console.error("fetchFeaturedProducts error:", error);
+    // Return an empty list when DB is not reachable so the site can still render in dev
+    return [];
+  }
 };
 
 export const fetchAllProducts = async ({ search = "" }: { search: string }) => {
-  const products = await db.product.findMany({
-    where: {
-      OR: [
-        {
-          name: {
-            contains: search,
-            mode: "insensitive",
+  try {
+    const products = await db.product.findMany({
+      where: {
+        OR: [
+          {
+            name: {
+              contains: search,
+              mode: "insensitive",
+            },
           },
-        },
-        {
-          company: {
-            contains: search,
-            mode: "insensitive",
+          {
+            company: {
+              contains: search,
+              mode: "insensitive",
+            },
           },
-        },
-      ],
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-  return products;
+        ],
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return products;
+  } catch (error) {
+    console.error("fetchAllProducts error:", error);
+    return [];
+  }
 };
 
 export const fetchAdminProducts = async () => {
   await getAdminUser();
-  const products = await db.product.findMany({
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-  return products;
+  try {
+    const products = await db.product.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return products;
+  } catch (error) {
+    console.error("fetchAdminProducts error:", error);
+    return [];
+  }
 };
 
 export const fetchAdminProductDetails = async (productId: string) => {
   await getAdminUser();
-  const product = await db.product.findUnique({
-    where: {
-      id: productId,
-    },
-  });
-  if (!product) redirect("/admin/products");
-  return product;
+  try {
+    const product = await db.product.findUnique({
+      where: {
+        id: productId,
+      },
+    });
+    if (!product) redirect("/admin/products");
+    return product;
+  } catch (error) {
+    console.error("fetchAdminProductDetails error:", error);
+    redirect("/admin/products");
+  }
 };
 
 export const updateProductAction = async (
@@ -200,17 +226,22 @@ export const deleteProductAction = async (prevState: { productId: string }) => {
 };
 
 export const fetchFavoriteId = async ({ productId }: { productId: string }) => {
-  const user = await getAuthUser();
-  const favorite = await db.favorite.findFirst({
-    where: {
-      productId,
-      clerkId: user.id,
-    },
-    select: {
-      id: true,
-    },
-  });
-  return favorite?.id || null;
+  try {
+    const user = await getAuthUser();
+    const favorite = await db.favorite.findFirst({
+      where: {
+        productId,
+        clerkId: user.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+    return favorite?.id || null;
+  } catch (error) {
+    console.error("fetchFavoriteId error:", error);
+    return null;
+  }
 };
 
 export const toggleFavoriteAction = async (prevState: {
@@ -243,16 +274,21 @@ export const toggleFavoriteAction = async (prevState: {
 };
 
 export const fetchUserFavorites = async () => {
-  const user = await getAuthUser();
-  const favorites = await db.favorite.findMany({
-    where: {
-      clerkId: user.id,
-    },
-    include: {
-      product: true,
-    },
-  });
-  return favorites;
+  try {
+    const user = await getAuthUser();
+    const favorites = await db.favorite.findMany({
+      where: {
+        clerkId: user.id,
+      },
+      include: {
+        product: true,
+      },
+    });
+    return favorites;
+  } catch (error) {
+    console.error("fetchUserFavorites error:", error);
+    return [];
+  }
 };
 
 export const createReviewAction = async (
@@ -277,54 +313,69 @@ export const createReviewAction = async (
 };
 
 export const fetchProductReviews = async (productId: string) => {
-  const reviews = await db.review.findMany({
-    where: {
-      productId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-  return reviews;
+  try {
+    const reviews = await db.review.findMany({
+      where: {
+        productId,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return reviews;
+  } catch (error) {
+    console.error("fetchProductReviews error:", error);
+    return [];
+  }
 };
 export const fetchProductRating = async (productId: string) => {
-  const result = await db.review.groupBy({
-    by: ["productId"],
-    _avg: {
-      rating: true,
-    },
-    _count: {
-      rating: true,
-    },
-    where: {
-      productId,
-    },
-  });
-  return {
-    rating: result[0]?._avg.rating?.toFixed(1) ?? 0,
-    count: result[0]?._count.rating ?? 0,
-  };
+  try {
+    const result = await db.review.groupBy({
+      by: ["productId"],
+      _avg: {
+        rating: true,
+      },
+      _count: {
+        rating: true,
+      },
+      where: {
+        productId,
+      },
+    });
+    return {
+      rating: result[0]?._avg.rating?.toFixed(1) ?? 0,
+      count: result[0]?._count.rating ?? 0,
+    };
+  } catch (error) {
+    console.error("fetchProductRating error:", error);
+    return { rating: 0, count: 0 };
+  }
 };
 
 export const fetchProductReviewsByUser = async () => {
-  const user = await getAuthUser();
-  const reviews = await db.review.findMany({
-    where: {
-      clerkId: user.id,
-    },
-    select: {
-      id: true,
-      rating: true,
-      comment: true,
-      product: {
-        select: {
-          image: true,
-          name: true,
+  try {
+    const user = await getAuthUser();
+    const reviews = await db.review.findMany({
+      where: {
+        clerkId: user.id,
+      },
+      select: {
+        id: true,
+        rating: true,
+        comment: true,
+        product: {
+          select: {
+            image: true,
+            name: true,
+          },
         },
       },
-    },
-  });
-  return reviews;
+    });
+    return reviews;
+  } catch (error) {
+    console.error("fetchProductReviewsByUser error:", error);
+    return [];
+  }
 };
 export const deleteReviewAction = async (prevState: { reviewId: string }) => {
   const { reviewId } = prevState;
@@ -345,39 +396,55 @@ export const deleteReviewAction = async (prevState: { reviewId: string }) => {
   }
 };
 export const findExistingReview = async (userId: string, productId: string) => {
-  return db.review.findFirst({
-    where: {
-      clerkId: userId,
-      productId,
-    },
-  });
+  try {
+    return await db.review.findFirst({
+      where: {
+        clerkId: userId,
+        productId,
+      },
+    });
+  } catch (error) {
+    console.error("findExistingReview error:", error);
+    return null;
+  }
 };
 
 export const fetchCartItems = async () => {
-  const { userId } = await auth();
+  try {
+    const { userId } = await auth();
 
-  const cart = await db.cart.findFirst({
-    where: {
-      clerkId: userId ?? "",
-    },
-    select: {
-      numItemsInCart: true,
-    },
-  });
-  return cart?.numItemsInCart || 0;
+    const cart = await db.cart.findFirst({
+      where: {
+        clerkId: userId ?? "",
+      },
+      select: {
+        numItemsInCart: true,
+      },
+    });
+    return cart?.numItemsInCart || 0;
+  } catch (error) {
+    console.error("fetchCartItems error:", error);
+    // If DB is down or misconfigured, don't crash the server — return 0 items for the cart
+    return 0;
+  }
 };
 
 const fetchProduct = async (productId: string) => {
-  const product = await db.product.findUnique({
-    where: {
-      id: productId,
-    },
-  });
+  try {
+    const product = await db.product.findUnique({
+      where: {
+        id: productId,
+      },
+    });
 
-  if (!product) {
-    throw new Error("Product not found");
+    if (!product) {
+      throw new Error("Product not found");
+    }
+    return product;
+  } catch (error) {
+    console.error("fetchProduct error:", error);
+    throw error;
   }
-  return product;
 };
 
 const includeProductClause = {
@@ -395,27 +462,33 @@ export const fetchOrCreateCart = async ({
   userId: string;
   errorOnFailure?: boolean;
 }) => {
-  let cart = await db.cart.findFirst({
-    where: {
-      clerkId: userId,
-    },
-    include: includeProductClause,
-  });
-
-  if (!cart && errorOnFailure) {
-    throw new Error("Cart not found");
-  }
-
-  if (!cart) {
-    cart = await db.cart.create({
-      data: {
+  try {
+    let cart = await db.cart.findFirst({
+      where: {
         clerkId: userId,
       },
       include: includeProductClause,
     });
-  }
 
-  return cart;
+    if (!cart && errorOnFailure) {
+      throw new Error("Cart not found");
+    }
+
+    if (!cart) {
+      cart = await db.cart.create({
+        data: {
+          clerkId: userId,
+        },
+        include: includeProductClause,
+      });
+    }
+
+    return cart;
+  } catch (error) {
+    console.error("fetchOrCreateCart error:", error);
+    // Re-throw so callers (which usually have try/catch) can handle flow appropriately
+    throw error;
+  }
 };
 
 const updateOrCreateCartItem = async ({
@@ -427,67 +500,78 @@ const updateOrCreateCartItem = async ({
   cartId: string;
   amount: number;
 }) => {
-  let cartItem = await db.cartItem.findFirst({
-    where: {
-      productId,
-      cartId,
-    },
-  });
-
-  if (cartItem) {
-    cartItem = await db.cartItem.update({
+  try {
+    let cartItem = await db.cartItem.findFirst({
       where: {
-        id: cartItem.id,
-      },
-      data: {
-        amount: cartItem.amount + amount,
+        productId,
+        cartId,
       },
     });
-  } else {
-    cartItem = await db.cartItem.create({
-      data: { amount, productId, cartId },
-    });
+
+    if (cartItem) {
+      cartItem = await db.cartItem.update({
+        where: {
+          id: cartItem.id,
+        },
+        data: {
+          amount: cartItem.amount + amount,
+        },
+      });
+    } else {
+      cartItem = await db.cartItem.create({
+        data: { amount, productId, cartId },
+      });
+    }
+    return cartItem;
+  } catch (error) {
+    console.error("updateOrCreateCartItem error:", error);
+    throw error;
   }
 };
 
 export const updateCart = async (cart: Cart) => {
-  const cartItems = await db.cartItem.findMany({
-    where: {
-      cartId: cart.id,
-    },
-    include: {
-      product: true, // Include the related product
-    },
-    orderBy: {
-      createdAt: "asc",
-    },
-  });
+  try {
+    const cartItems = await db.cartItem.findMany({
+      where: {
+        cartId: cart.id,
+      },
+      include: {
+        product: true, // Include the related product
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
 
-  let numItemsInCart = 0;
-  let cartTotal = 0;
+    let numItemsInCart = 0;
+    let cartTotal = 0;
 
-  for (const item of cartItems) {
-    numItemsInCart += item.amount;
-    cartTotal += item.amount * item.product.price;
+    for (const item of cartItems) {
+      numItemsInCart += item.amount;
+      cartTotal += item.amount * item.product.price;
+    }
+    const tax = cart.taxRate * cartTotal;
+    const shipping = cartTotal ? cart.shipping : 0;
+    const orderTotal = cartTotal + tax + shipping;
+
+    const currentCart = await db.cart.update({
+      where: {
+        id: cart.id,
+      },
+
+      data: {
+        numItemsInCart,
+        cartTotal,
+        tax,
+        orderTotal,
+      },
+      include: includeProductClause,
+    });
+    return { currentCart, cartItems };
+  } catch (error) {
+    console.error("updateCart error:", error);
+    throw error;
   }
-  const tax = cart.taxRate * cartTotal;
-  const shipping = cartTotal ? cart.shipping : 0;
-  const orderTotal = cartTotal + tax + shipping;
-
-  const currentCart = await db.cart.update({
-    where: {
-      id: cart.id,
-    },
-
-    data: {
-      numItemsInCart,
-      cartTotal,
-      tax,
-      orderTotal,
-    },
-    include: includeProductClause,
-  });
-  return { currentCart, cartItems };
 };
 
 export const addToCartAction = async (
@@ -563,10 +647,7 @@ export const updateCartItemAction = async ({
     return renderError(error);
   }
 };
-export const createOrderAction = async (
-  prevState: unknown,
-  formData: FormData
-) => {
+export const createOrderAction = async () => {
   const user = await getAuthUser();
   let orderId: null | string = null;
   let cartId: null | string = null;
@@ -600,28 +681,38 @@ export const createOrderAction = async (
   redirect(`/checkout?orderId=${orderId}&cartId=${cartId}`);
 };
 export const fetchUserOrders = async () => {
-  const user = await getAuthUser();
-  const orders = await db.order.findMany({
-    where: {
-      clerkId: user.id,
-      isPaid: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-  return orders;
+  try {
+    const user = await getAuthUser();
+    const orders = await db.order.findMany({
+      where: {
+        clerkId: user.id,
+        isPaid: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return orders;
+  } catch (error) {
+    console.error("fetchUserOrders error:", error);
+    return [];
+  }
 };
 
 export const fetchAdminOrders = async () => {
   await getAdminUser();
-  const orders = await db.order.findMany({
-    where: {
-      isPaid: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-  return orders;
+  try {
+    const orders = await db.order.findMany({
+      where: {
+        isPaid: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return orders;
+  } catch (error) {
+    console.error("fetchAdminOrders error:", error);
+    return [];
+  }
 };
